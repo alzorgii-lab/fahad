@@ -22,7 +22,7 @@ nav button{flex:1;border:0;border-radius:0;color:var(--mut);padding:16px}nav but
 label{display:block;margin-top:10px}.gate{position:fixed;inset:0;background:var(--bg);z-index:4;overflow:auto;padding:40px 20px;display:none}.gate.on{display:block}.gate>div{max-width:420px;margin:auto}
 .logo{border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--mut);margin-bottom:18px}
 section{display:none}section.on{display:block}
-</style></head><body>
+#msgs{max-height:50vh;overflow-y:auto}#msgs .card{overflow-wrap:anywhere}#alert{width:auto;margin-top:10px}.del{border-color:var(--red);color:var(--red)}nav button.new::after{content:" •";color:var(--red)}</style></head><body>
 <div id="toast" role="alert"></div>
 <div class="gate" id="g-login"><div><h1>تيم فهد</h1><p class="demo">دخول الموظفين</p>
 <form id="f-login"><label class="mut" for="u">اسم المستخدم أو الإيميل</label><input id="u" class="full" required autocomplete="username" autocapitalize="off"><label class="mut" for="pw">كلمة المرور</label><input id="pw" class="full" type="password" required autocomplete="current-password"><button class="main full">دخول</button></form></div></div>
@@ -36,6 +36,10 @@ section{display:none}section.on{display:block}
  <div class="card"><label class="mut" for="dur">مدة البريك</label><select id="dur" class="full"><option value="10">10 دقايق</option><option value="15" selected>15 دقيقة</option><option value="30">30 دقيقة</option></select><button class="main full" id="go">بطلع بريك</button></div>
  <h2>في بريك</h2><div id="away"></div>
 </section>
+<section id="t-chat">
+ <h2>محادثة التيم</h2><div id="msgs"></div>
+ <form id="f-chat" class="card"><input id="msg" class="full" required maxlength="500" placeholder="اكتب رسالة" autocomplete="off"><label class="mut"><input type="checkbox" id="alert"> نبّه الكل</label><button class="main full">أرسل</button></form>
+</section>
 <section id="t-board">
  <h2>🚶 الأكثر مشي اليوم</h2><div class="card" id="steps"></div>
  <div class="card"><label class="mut" for="my">خطواتك من وقت الحضور</label><input id="my" class="full" type="number" inputmode="numeric" min="0" max="100000"><button class="full" id="save">احفظ</button></div>
@@ -44,7 +48,7 @@ section{display:none}section.on{display:block}
 <section id="t-badges"><h2>البادجز</h2><div id="badges"></div></section>
 <section id="t-log"><h2>إضافة موظف</h2><div class="card"><form id="f-add"><label class="mut" for="nn">الاسم</label><input id="nn" class="full" required maxlength="30"><label class="mut" for="un">اسم المستخدم (إنجليزي)</label><input id="un" class="full" required pattern="[a-z0-9._\-]{3,20}" autocapitalize="off" dir="ltr"><button class="main full">أنشئ الحساب</button></form><p id="temp"></p></div><h2>ملخص المشرف (بدون ترتيب)</h2><div id="log"></div></section>
 <p><button class="full" id="logout">تسجيل خروج</button></p>
-<nav><button data-t="floor" class="on">البريك</button><button data-t="board">المنافسة</button><button data-t="badges">البادجز</button><button data-t="log" id="navlog" hidden>المشرف</button></nav>
+<nav><button data-t="floor" class="on">البريك</button><button data-t="chat" id="navchat">المحادثة</button><button data-t="board">المنافسة</button><button data-t="badges">البادجز</button><button data-t="log" id="navlog" hidden>المشرف</button></nav>
 <script>
 const URL_="https://kqdornjruyyuvsibfpau.supabase.co",ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtxZG9ybmpydXl5dXZzaWJmcGF1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MzYwOTksImV4cCI6MjExNDIxMjA5OX0.J9vjl74mqMq4at32h6gHaXHpbMO39VyxMrvrrwNmbjg";
 const $=s=>document.querySelector(s);
@@ -76,10 +80,25 @@ const load=()=>api("state").catch(()=>toast("ما فيه اتصال"));
 function logout(){keep(null);S=null;gate("g-login")}
 const find=id=>S.team.find(p=>p.id===id);
 function rank(key,unit){return [...S.team].sort((a,b)=>b[key]-a[key]).slice(0,5).map((p,i)=>`<div class="row"><span>${["🥇","🥈","🥉","4.","5."][i]} ${esc(p.name)}</span><span class="mut">${p[key].toLocaleString("en")} ${unit}</span></div>`).join("")}
+let lastMsgs="",ac;
+const seen=()=>{try{return +localStorage.getItem("team-seen")||0}catch(e){return 0}};
+const markSeen=()=>{const l=S&&S.messages&&S.messages.at(-1);if(l)try{localStorage.setItem("team-seen",l.id)}catch(e){}$("#navchat").classList.remove("new")};
+function drawChat(){
+ const m=S.messages||[],sig=JSON.stringify(m.map(x=>x.id));
+ if(sig!==lastMsgs){lastMsgs=sig;const box=$("#msgs");box.innerHTML=m.map(x=>{const p=find(x.user_id);return `<div class="card"><div class="row"><b>${x.alert?"🔔 ":""}${esc(p?p.name:"")}</b><span class="mut">${new Date(x.created_at).toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit"})}</span></div><p>${esc(x.body)}</p></div>`}).join("")||'<p class="mut">ما فيه رسائل</p>';box.scrollTop=box.scrollHeight}
+ if($("#t-chat").classList.contains("on"))markSeen();else $("#navchat").classList.toggle("new",!!m.length&&m.at(-1).id>seen());
+}
+function ring(kind){
+ if(navigator.vibrate)navigator.vibrate(kind==="chat"?[200]:[600,150,600,150,600]);
+ if(!ac)return;const notes=kind==="chat"?[660]:[880,1175,880,1175];
+ notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.25;o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.2)});
+}
+document.addEventListener("click",()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){}});
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{ring(e.data.kind);if(S)load()});
 function draw(){
  if(!S)return;
  const me=find(S.me.id),boss=S.me.role==="supervisor";
- $("#hello").textContent="أهلاً "+me.name;$("#navlog").hidden=!boss;
+ drawChat();$("#hello").textContent="أهلاً "+me.name;$("#navlog").hidden=!boss;
  const here=S.team.filter(p=>p.in&&!p.brk).length;
  $("#count").textContent=here;$("#count").className="big "+(here<=S.min?"red":"green");
  $("#warn").textContent="الحد الأدنى "+S.min;
@@ -90,7 +109,7 @@ function draw(){
  $("#away").innerHTML=away.map(p=>{const s=Math.round((p.brk.ends-Date.now())/1000),a=Math.abs(s),c=p.brk.coveredBy&&find(p.brk.coveredBy);return `<div class="card"><div class="row"><b>${esc(p.name)}</b><span class="${s<0?"red":"mut"}">${s<0?"متأخر ":"باقي "}${Math.floor(a/60)}:${String(a%60).padStart(2,"0")}</span></div>${c?`<p class="mut">يغطي: ${esc(c.name)}</p>`:p.id!==me.id&&me.in?`<button class="full" data-cover="${p.brk.id}">أنا أغطيك</button>`:""}</div>`}).join("")||'<p class="mut">ما فيه أحد</p>';
  $("#steps").innerHTML=rank("steps","خطوة");$("#cov").innerHTML=rank("cover","مرة");
  $("#badges").innerHTML=S.team.map(p=>{const b=[];if(p.ontime>=4)b.push("🏅 منضبط");if(p.cover>=3)b.push("🤝 سند التيم");if(p.steps>=10000)b.push("🚶 عشرة آلاف");return `<div class="card"><b>${esc(p.name)}</b><br>${b.map(x=>`<span class="badge">${x}</span>`).join("")||'<span class="mut">لسه ما أخذ بادج</span>'}</div>`}).join("");
- $("#log").innerHTML=boss?S.team.map(p=>`<div class="card"><div class="row"><span>${esc(p.name)}</span><span class="mut">بريكات اليوم ${p.breaksToday} · تغطية ${p.cover}</span></div>${p.role==="staff"?`<button class="full" data-reset="${p.id}">كلمة مرور مؤقتة جديدة لـ ${esc(p.username)}</button>`:""}</div>`).join(""):"";
+ $("#log").innerHTML=boss?S.team.map(p=>`<div class="card"><div class="row"><span>${esc(p.name)}</span><span class="mut">بريكات اليوم ${p.breaksToday} · تغطية ${p.cover}</span></div>${p.role==="staff"?`<button class="full" data-reset="${p.id}">كلمة مرور مؤقتة جديدة لـ ${esc(p.username)}</button><button class="full del" data-del="${p.id}">حذف الحساب</button>`:""}</div>`).join(""):"";
 }
 const b64=s=>Uint8Array.from(atob((s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
 const canPush="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
@@ -116,7 +135,8 @@ $("#save").onclick=async()=>{const v=$("#my").value;if(v===""||!find(S.me.id).in
 const showTemp=d=>{if(d&&d.password){$("#temp").innerHTML=`اسم المستخدم: <b dir="ltr">${esc(d.username)}</b><br>كلمة مؤقتة: <b dir="ltr">${esc(d.password)}</b><br><span class="mut">انسخها الحين، ما تطلع مرة ثانية</span>`;$("#temp").scrollIntoView({block:"center"})}};
 $("#f-add").onsubmit=async e=>{e.preventDefault();const d=await api("add_user",{name:$("#nn").value,username:$("#un").value});if(d){showTemp(d);$("#nn").value=$("#un").value="";load()}};
 $("#logout").onclick=logout;
-document.addEventListener("click",async e=>{const d=e.target.dataset;if(d.cover)api("cover",{id:+d.cover});if(d.reset&&confirm("تغيير كلمة مرور الموظف؟"))showTemp(await api("reset_user",{id:d.reset}));if(d.t){document.querySelectorAll("section,nav button").forEach(x=>x.classList.remove("on"));$("#t-"+d.t).classList.add("on");e.target.classList.add("on")}});
+document.addEventListener("click",async e=>{const d=e.target.dataset;if(d.cover)api("cover",{id:+d.cover});if(d.reset&&confirm("تغيير كلمة مرور الموظف؟"))showTemp(await api("reset_user",{id:d.reset}));if(d.del){const p=find(d.del);if(confirm("حذف حساب "+p.name+" نهائيًا مع سجله؟")&&await api("delete_user",{id:d.del})){toast("انحذف الحساب")}}if(d.t){document.querySelectorAll("section,nav button").forEach(x=>x.classList.remove("on"));$("#t-"+d.t).classList.add("on");e.target.classList.add("on");if(d.t==="chat"){markSeen();$("#msgs").scrollTop=1e9}}});
+$("#f-chat").onsubmit=async e=>{e.preventDefault();const text=$("#msg").value.trim();if(!text)return;if(await api("chat_send",{text,alert:$("#alert").checked})){$("#msg").value="";$("#alert").checked=false}};
 setInterval(draw,1000);
 setInterval(()=>{if(S&&!document.hidden)load()},10000);
 document.addEventListener("visibilitychange",()=>{if(S&&!document.hidden)load()});
