@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>تيم فهد</title>
+<meta name="robots" content="noindex"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f6f4ef">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--line:#e4ded2;--gold:#7a5a17;--txt:#1f1b14;--mut:#6b655a;--red:#b23a2a;--green:#2c7a41}
+*{box-sizing:border-box;margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
+body{background:var(--bg);color:var(--txt);max-width:460px;margin:auto;padding:14px 14px 90px}
+h1{font-size:20px;color:var(--gold)}h2{font-size:15px;margin:18px 0 8px;color:var(--mut)}
+.demo{font-size:12px;color:var(--mut);margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+button,select,input{font-size:16px;border-radius:12px;border:1px solid var(--gold);padding:12px;background:transparent;color:var(--gold)}
+select,input{background:var(--card);color:var(--txt)}
+button.main{background:var(--gold);color:#fff;font-weight:700;border:0}
+button:disabled{opacity:.4}
+.full{width:100%;margin-top:8px}
+.big{font-size:30px;font-weight:800}.mut{color:var(--mut);font-size:13px}.red{color:var(--red)}.green{color:var(--green)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;border:0;border-radius:0;color:var(--mut);padding:16px}nav button.on{color:var(--gold);font-weight:700}
+#toast{position:fixed;top:10px;left:10px;right:10px;max-width:440px;margin:auto;background:var(--gold);color:#fff;border-radius:14px;padding:14px;font-weight:700;display:none;z-index:5}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:13px;margin:4px 0 0 4px}
+label{display:block;margin-top:10px}.gate{position:fixed;inset:0;background:var(--bg);z-index:4;overflow:auto;padding:40px 20px;display:none}.gate.on{display:block}.gate>div{max-width:420px;margin:auto}
+.logo{border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--mut);margin-bottom:18px}
+section{display:none}section.on{display:block}
+</style></head><body>
+<div id="toast" role="alert"></div>
+<div class="gate" id="g-login"><div><h1>تيم فهد</h1><p class="demo">دخول الموظفين</p>
+<form id="f-login"><label class="mut" for="u">اسم المستخدم أو الإيميل</label><input id="u" class="full" required autocomplete="username" autocapitalize="off"><label class="mut" for="pw">كلمة المرور</label><input id="pw" class="full" type="password" required autocomplete="current-password"><button class="main full">دخول</button></form></div></div>
+<div class="gate" id="g-pass"><div><h1>غيّر كلمة المرور</h1><p class="demo">أول دخول: لازم كلمة جديدة (8 خانات أو أكثر)</p>
+<form id="f-pass"><label class="mut" for="n1">الجديدة</label><input id="n1" class="full" type="password" minlength="8" required autocomplete="new-password"><label class="mut" for="n2">أعدها</label><input id="n2" class="full" type="password" minlength="8" required autocomplete="new-password"><button class="main full">احفظ</button></form></div></div>
+<h1>تيم فهد</h1><p class="demo" id="hello"></p>
+<section id="t-floor" class="on">
+ <div class="card" id="push"><p class="mut" id="pushmsg"></p><button class="main full" id="enable">فعّل الإشعارات</button><button class="full" id="test">أرسل تنبيه تجربة للكل</button></div>
+ <div class="card"><p class="mut" id="since"></p><button class="main full" id="checkin">وصلت المول</button><button class="full" id="out">انصرفت</button></div>
+ <div class="card"><div class="row"><span>الموجودين بالمول الآن</span><span class="big" id="count"></span></div><p class="mut" id="warn"></p></div>
+ <div class="card"><label class="mut" for="dur">مدة البريك</label><select id="dur" class="full"><option value="10">10 دقايق</option><option value="15" selected>15 دقيقة</option><option value="30">30 دقيقة</option></select><button class="main full" id="go">بطلع بريك</button></div>
+ <h2>في بريك</h2><div id="away"></div>
+</section>
+<section id="t-board">
+ <h2>🚶 الأكثر مشي اليوم</h2><div class="card" id="steps"></div>
+ <div class="card"><label class="mut" for="my">خطواتك من وقت الحضور</label><input id="my" class="full" type="number" inputmode="numeric" min="0" max="100000"><button class="full" id="save">احفظ</button></div>
+ <h2>🤝 الأكثر تغطية (30 يوم)</h2><div class="card" id="cov"></div>
+</section>
+<section id="t-badges"><h2>البادجز</h2><div id="badges"></div></section>
+<section id="t-log"><h2>إضافة موظف</h2><div class="card"><form id="f-add"><label class="mut" for="nn">الاسم</label><input id="nn" class="full" required maxlength="30"><label class="mut" for="un">اسم المستخدم (إنجليزي)</label><input id="un" class="full" required pattern="[a-z0-9._\-]{3,20}" autocapitalize="off" dir="ltr"><button class="main full">أنشئ الحساب</button></form><p id="temp"></p></div><h2>ملخص المشرف (بدون ترتيب)</h2><div id="log"></div></section>
+<p><button class="full" id="logout">تسجيل خروج</button></p>
+<nav><button data-t="floor" class="on">البريك</button><button data-t="board">المنافسة</button><button data-t="badges">البادجز</button><button data-t="log" id="navlog" hidden>المشرف</button></nav>
+<script>
+const URL_="https://kqdornjruyyuvsibfpau.supabase.co",ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtxZG9ybmpydXl5dXZzaWJmcGF1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MzYwOTksImV4cCI6MjExNDIxMjA5OX0.J9vjl74mqMq4at32h6gHaXHpbMO39VyxMrvrrwNmbjg";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let session=null,S=null,tt;
+try{session=JSON.parse(localStorage.getItem("team-session"))}catch(e){}
+const keep=s=>{session=s;try{s?localStorage.setItem("team-session",JSON.stringify(s)):localStorage.removeItem("team-session")}catch(e){}};
+const toast=m=>{const e=$("#toast");e.textContent=m;e.style.display="block";clearTimeout(tt);tt=setTimeout(()=>e.style.display="none",3500)};
+const gate=id=>document.querySelectorAll(".gate").forEach(x=>x.classList.toggle("on",x.id===id));
+const ERR={min_floor:"ما تقدر تطلع الحين، وصلتوا الحد الأدنى",not_checked_in:"سجّل حضورك أول",already:"أنت في بريك",on_break:"ارجع من البريك أول",exists:"اسم المستخدم مستخدم",bad_input:"تأكد من الاسم واسم المستخدم",password_rejected:"كلمة المرور ضعيفة، اختر غيرها"};
+async function authCall(grant,body){
+ const r=await fetch(URL_+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{apikey:ANON,"Content-Type":"application/json"},body:JSON.stringify(body)});
+ if(!r.ok)return false;
+ const d=await r.json();keep({access:d.access_token,refresh:d.refresh_token,exp:Date.now()+(d.expires_in-60)*1000,email:d.user.email});return true;
+}
+let refreshing;
+async function api(action,extra){
+ if(!session)return null;
+ if(Date.now()>session.exp){refreshing=refreshing||authCall("refresh_token",{refresh_token:session.refresh}).finally(()=>refreshing=null);if(!await refreshing){logout();return null}}
+ const r=await fetch(URL_+"/functions/v1/api",{method:"POST",headers:{apikey:ANON,Authorization:"Bearer "+ANON,"x-user-token":session.access,"Content-Type":"application/json"},body:JSON.stringify({action,...extra})});
+ const d=await r.json().catch(()=>({error:"net"}));
+ if(d.error==="must_change"){gate("g-pass");return null}
+ if(d.error==="auth"){logout();return null}
+ if(!r.ok){toast(ERR[d.error]||"صار خطأ، حاول مرة ثانية");return null}
+ if(d.team){S=d;gate("");draw()}
+ return d;
+}
+const load=()=>api("state").catch(()=>toast("ما فيه اتصال"));
+function logout(){keep(null);S=null;gate("g-login")}
+const find=id=>S.team.find(p=>p.id===id);
+function rank(key,unit){return [...S.team].sort((a,b)=>b[key]-a[key]).slice(0,5).map((p,i)=>`<div class="row"><span>${["🥇","🥈","🥉","4.","5."][i]} ${esc(p.name)}</span><span class="mut">${p[key].toLocaleString("en")} ${unit}</span></div>`).join("")}
+function draw(){
+ if(!S)return;
+ const me=find(S.me.id),boss=S.me.role==="supervisor";
+ $("#hello").textContent="أهلاً "+me.name;$("#navlog").hidden=!boss;
+ const here=S.team.filter(p=>p.in&&!p.brk).length;
+ $("#count").textContent=here;$("#count").className="big "+(here<=S.min?"red":"green");
+ $("#warn").textContent="الحد الأدنى "+S.min;
+ $("#since").textContent=me.in?"حضورك: "+new Date(me.since).toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit"}):"ما سجلت حضورك";
+ $("#checkin").hidden=me.in;$("#out").hidden=!me.in;
+ $("#go").textContent=me.brk?"رجعت من البريك":"بطلع بريك";$("#go").disabled=!me.in;
+ const away=S.team.filter(p=>p.brk);
+ $("#away").innerHTML=away.map(p=>{const s=Math.round((p.brk.ends-Date.now())/1000),a=Math.abs(s),c=p.brk.coveredBy&&find(p.brk.coveredBy);return `<div class="card"><div class="row"><b>${esc(p.name)}</b><span class="${s<0?"red":"mut"}">${s<0?"متأخر ":"باقي "}${Math.floor(a/60)}:${String(a%60).padStart(2,"0")}</span></div>${c?`<p class="mut">يغطي: ${esc(c.name)}</p>`:p.id!==me.id&&me.in?`<button class="full" data-cover="${p.brk.id}">أنا أغطيك</button>`:""}</div>`}).join("")||'<p class="mut">ما فيه أحد</p>';
+ $("#steps").innerHTML=rank("steps","خطوة");$("#cov").innerHTML=rank("cover","مرة");
+ $("#badges").innerHTML=S.team.map(p=>{const b=[];if(p.ontime>=4)b.push("🏅 منضبط");if(p.cover>=3)b.push("🤝 سند التيم");if(p.steps>=10000)b.push("🚶 عشرة آلاف");return `<div class="card"><b>${esc(p.name)}</b><br>${b.map(x=>`<span class="badge">${x}</span>`).join("")||'<span class="mut">لسه ما أخذ بادج</span>'}</div>`}).join("");
+ $("#log").innerHTML=boss?S.team.map(p=>`<div class="card"><div class="row"><span>${esc(p.name)}</span><span class="mut">بريكات اليوم ${p.breaksToday} · تغطية ${p.cover}</span></div>${p.role==="staff"?`<button class="full" data-reset="${p.id}">كلمة مرور مؤقتة جديدة لـ ${esc(p.username)}</button>`:""}</div>`).join(""):"";
+}
+const b64=s=>Uint8Array.from(atob((s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const canPush="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+async function subscribe(){
+ const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
+ const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(S.vapidKey)});
+ return api("subscribe",{sub:sub.toJSON()});
+}
+function pushUI(){
+ const on=canPush&&Notification.permission==="granted";
+ $("#pushmsg").textContent=!canPush?"للإشعارات على الآيفون: من زر المشاركة اختر «إضافة إلى الشاشة الرئيسية» وافتح التطبيق من الأيقونة":on?"🔔 الإشعارات مفعّلة":"فعّل الإشعارات عشان يوصلك تنبيه البريك";
+ $("#enable").hidden=!canPush||on;$("#test").hidden=!on;
+}
+$("#enable").onclick=async()=>{try{if(await Notification.requestPermission()==="granted"){await subscribe();toast("✅ تفعّلت")}}catch(e){toast("ما تفعّلت، حاول مرة ثانية")}pushUI()};
+$("#test").onclick=()=>api("test_push");
+async function start(){await load();pushUI();if(S&&canPush&&Notification.permission==="granted")subscribe().catch(()=>{})}
+$("#f-login").onsubmit=async e=>{e.preventDefault();const u=$("#u").value.trim().toLowerCase();if(await authCall("password",{email:u.includes("@")?u:u+"@team.local",password:$("#pw").value})){$("#pw").value="";await start()}else toast("اسم المستخدم أو كلمة المرور غلط")};
+$("#f-pass").onsubmit=async e=>{e.preventDefault();const p=$("#n1").value;if(p!==$("#n2").value)return toast("الكلمتين مو متطابقة");const email=session.email;if(await api("set_password",{password:p})){await authCall("password",{email,password:p});$("#n1").value=$("#n2").value="";await start()}};
+$("#checkin").onclick=()=>api("checkin");
+$("#out").onclick=()=>api("checkout");
+$("#go").onclick=()=>find(S.me.id).brk?api("break_end"):api("break_start",{minutes:+$("#dur").value});
+$("#save").onclick=async()=>{const v=$("#my").value;if(v===""||!find(S.me.id).in)return toast("سجّل حضورك واكتب الرقم");if(await api("steps",{steps:+v}))toast("انحفظت")};
+const showTemp=d=>{if(d&&d.password){$("#temp").innerHTML=`اسم المستخدم: <b dir="ltr">${esc(d.username)}</b><br>كلمة مؤقتة: <b dir="ltr">${esc(d.password)}</b><br><span class="mut">انسخها الحين، ما تطلع مرة ثانية</span>`;$("#temp").scrollIntoView({block:"center"})}};
+$("#f-add").onsubmit=async e=>{e.preventDefault();const d=await api("add_user",{name:$("#nn").value,username:$("#un").value});if(d){showTemp(d);$("#nn").value=$("#un").value="";load()}};
+$("#logout").onclick=logout;
+document.addEventListener("click",async e=>{const d=e.target.dataset;if(d.cover)api("cover",{id:+d.cover});if(d.reset&&confirm("تغيير كلمة مرور الموظف؟"))showTemp(await api("reset_user",{id:d.reset}));if(d.t){document.querySelectorAll("section,nav button").forEach(x=>x.classList.remove("on"));$("#t-"+d.t).classList.add("on");e.target.classList.add("on")}});
+setInterval(draw,1000);
+setInterval(()=>{if(S&&!document.hidden)load()},10000);
+document.addEventListener("visibilitychange",()=>{if(S&&!document.hidden)load()});
+session?start():gate("g-login");
+
+</script></body></html>
